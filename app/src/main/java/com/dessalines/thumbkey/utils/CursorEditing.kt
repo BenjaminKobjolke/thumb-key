@@ -1,7 +1,10 @@
 package com.dessalines.thumbkey.utils
 
 import android.view.KeyEvent
+import android.view.inputmethod.InputConnection
 import com.dessalines.thumbkey.IMEService
+
+private const val MAX_SELECTION_TEXT_LOOKUP = 1_000_000
 
 fun deleteWordBeforeCursor(ime: IMEService) {
     val wordsBeforeCursor = ime.currentInputConnection.getTextBeforeCursor(9999, 0)
@@ -26,20 +29,17 @@ fun moveCursor(
     delta: Int,
 ) {
     val selection = startSelection(ime)
+    if (!selection.active) return
     selection.right(delta)
     ime.currentInputConnection.setSelection(selection.end, selection.end)
 }
 
 fun cursorToLineStart(ime: IMEService) {
-    ime.currentInputConnection.sendKeyEvent(
-        KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MOVE_HOME),
-    )
+    sendDownUpKeyEvent(ime.currentInputConnection, KeyEvent.KEYCODE_MOVE_HOME)
 }
 
 fun cursorToLineEnd(ime: IMEService) {
-    ime.currentInputConnection.sendKeyEvent(
-        KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MOVE_END),
-    )
+    sendDownUpKeyEvent(ime.currentInputConnection, KeyEvent.KEYCODE_MOVE_END)
 }
 
 fun cursorToTextStart(ime: IMEService) {
@@ -94,19 +94,16 @@ fun selectLineWithCursor(ime: IMEService) {
     val lineLength = wordsAfterCursor?.let { patternLine.find(it)?.value?.length } ?: 0
 
     val selection = startSelection(ime)
+    if (!selection.active) return
     selection.right(lineLength)
-    ime.currentInputConnection.setSelection(selection.start, selection.end)
+    ime.currentInputConnection.setSelection(selection.selectionStart, selection.selectionEnd)
 }
 
 fun startSelection(ime: IMEService): Selection {
-    val cursorPosition =
-        ime.currentInputConnection
-            .getTextBeforeCursor(
-                Integer.MAX_VALUE,
-                0,
-            )?.length
-    cursorPosition?.let {
-        return Selection(it, it, true)
-    }
-    return Selection()
+    val ic: InputConnection? = ime.currentInputConnection
+    val beforeLen = ic?.getTextBeforeCursor(MAX_SELECTION_TEXT_LOOKUP, 0)?.length ?: return Selection()
+    val selectedLen = ic.getSelectedText(0)?.length ?: 0
+    val afterLen = ic.getTextAfterCursor(MAX_SELECTION_TEXT_LOOKUP, 0)?.length ?: 0
+    val maxLength = (beforeLen + selectedLen + afterLen).coerceAtLeast(beforeLen)
+    return Selection(beforeLen, beforeLen, true, maxLength)
 }

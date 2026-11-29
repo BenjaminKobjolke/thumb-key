@@ -10,6 +10,7 @@ import com.dessalines.thumbkey.utils.TAG
 import com.dessalines.thumbkey.utils.deleteWordBeforeCursor
 import com.dessalines.thumbkey.utils.nextWordAfterCursor
 import com.dessalines.thumbkey.utils.previousWordBeforeCursor
+import com.dessalines.thumbkey.utils.sendDownUpKeyEvent
 import com.dessalines.thumbkey.utils.swipeDirection
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -59,8 +60,7 @@ private fun repeatCursorMovement(
     if (ctx.state.slideHoldReturnDetected) {
         if (direction == SwipeDirection.RIGHT) nextWordAfterCursor(ctx.ime) else previousWordBeforeCursor(ctx.ime)
     } else {
-        ctx.ime.currentInputConnection.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
-        ctx.ime.currentInputConnection.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
+        sendDownUpKeyEvent(ctx.ime.currentInputConnection, keyCode)
     }
 }
 
@@ -68,8 +68,7 @@ private fun repeatDeleteAction(ctx: KeyGestureContext) {
     if (ctx.state.slideHoldReturnDetected) {
         deleteWordBeforeCursor(ctx.ime)
     } else {
-        ctx.ime.currentInputConnection.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL))
-        ctx.ime.currentInputConnection.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DEL))
+        sendDownUpKeyEvent(ctx.ime.currentInputConnection, KeyEvent.KEYCODE_DEL)
     }
 }
 

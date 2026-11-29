@@ -85,9 +85,7 @@ fun undoAction(
     keyboardSettings: KeyboardDefinitionSettings,
 ) {
     keyboardSettings.textProcessor?.handleFinishInput(ime)
-    ime.currentInputConnection.sendKeyEvent(
-        KeyEvent(0, 0, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_Z, 0, KeyEvent.META_CTRL_ON),
-    )
+    sendDownUpKeyEvent(ime.currentInputConnection, KeyEvent.KEYCODE_Z, KeyEvent.META_CTRL_ON)
 }
 
 fun redoAction(
@@ -95,14 +93,9 @@ fun redoAction(
     keyboardSettings: KeyboardDefinitionSettings,
 ) {
     keyboardSettings.textProcessor?.handleFinishInput(ime)
-    ime.currentInputConnection.sendKeyEvent(
-        KeyEvent(
-            0,
-            0,
-            KeyEvent.ACTION_DOWN,
-            KeyEvent.KEYCODE_Z,
-            0,
-            (KeyEvent.META_CTRL_ON or KeyEvent.META_SHIFT_ON),
-        ),
+    sendDownUpKeyEvent(
+        ime.currentInputConnection,
+        KeyEvent.KEYCODE_Z,
+        KeyEvent.META_CTRL_ON or KeyEvent.META_SHIFT_ON,
     )
 }

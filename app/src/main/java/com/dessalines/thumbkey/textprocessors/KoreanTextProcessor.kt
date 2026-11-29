@@ -6,6 +6,7 @@ import android.view.inputmethod.ExtractedTextRequest
 import android.view.inputmethod.InputConnection
 import com.dessalines.thumbkey.IMEService
 import com.dessalines.thumbkey.utils.TAG
+import com.dessalines.thumbkey.utils.sendDownUpKeyEvent
 
 class KoreanTextProcessor : TextProcessor {
     internal var state: CompositionState = CompositionState.EMPTY
@@ -43,7 +44,7 @@ class KoreanTextProcessor : TextProcessor {
         val ic = ime.currentInputConnection
 
         if (state == CompositionState.EMPTY) {
-            ic.sendKeyEvent(ev)
+            sendDownUpKeyEvent(ic, ev)
             return
         }
 
@@ -55,7 +56,7 @@ class KoreanTextProcessor : TextProcessor {
             else -> {
                 // in any other case (ENTER, DEL, DPAD movement) it just needs to finish job
                 handleFinishInput(ime)
-                ic.sendKeyEvent(ev)
+                sendDownUpKeyEvent(ic, ev)
             }
         }
     }

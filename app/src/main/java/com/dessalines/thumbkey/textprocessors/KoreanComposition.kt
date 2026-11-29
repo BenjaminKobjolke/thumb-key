@@ -1,10 +1,9 @@
 package com.dessalines.thumbkey.textprocessors
 
-import android.util.Log
 import android.view.KeyEvent
 import android.view.inputmethod.InputConnection
 import com.dessalines.thumbkey.IMEService
-import com.dessalines.thumbkey.utils.TAG
+import com.dessalines.thumbkey.utils.sendDownUpKeyEvent
 
 private const val UNICODE_BASE = 0xAC00
 private const val LEADING_MULTIPLIER = 588
@@ -27,7 +26,7 @@ internal fun KoreanTextProcessor.deleteKeyAction(
 
     when (state) {
         CompositionState.EMPTY -> {
-            ic.sendKeyEvent(ev)
+            sendDownUpKeyEvent(ic, ev)
         }
 
         CompositionState.LEADING_CONSONANT -> {
@@ -234,7 +233,6 @@ internal fun KoreanTextProcessor.processVowel(
 }
 
 internal fun KoreanTextProcessor.commitCurrentBlock(ic: InputConnection) {
-    Log.d(TAG, "TextProcessor: committing text: $composedText")
     ic.commitText(composedText, 1)
     resetState()
     selectionStart += 1

@@ -26,7 +26,6 @@ private fun commitTextAction(
     text: String,
     context: KeyActionContext,
 ) {
-    Log.d(TAG, "committing key text: $text")
     context.ime.ignoreNextCursorMove()
     val abbreviationManager = AbbreviationManager.getInstance(context.ime.applicationContext)
     if (text == " ") {

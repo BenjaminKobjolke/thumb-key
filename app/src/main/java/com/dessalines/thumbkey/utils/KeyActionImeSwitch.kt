@@ -43,10 +43,10 @@ fun imeCompleteAction(
             ime.currentInputConnection.performEditorAction(ime.currentInputEditorInfo.actionId)
         }
 
-        EditorInfo.IME_ACTION_NONE -> {
+        EditorInfo.IME_ACTION_NONE, EditorInfo.IME_ACTION_UNSPECIFIED -> {
             val ev = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER)
             keyboardSettings.textProcessor?.handleKeyEvent(ime, ev)
-                ?: ime.currentInputConnection.sendKeyEvent(ev)
+                ?: sendDownUpKeyEvent(ime.currentInputConnection, ev)
         }
 
         else -> {

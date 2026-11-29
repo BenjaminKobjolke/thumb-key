@@ -199,9 +199,8 @@ private fun handleEventAndDeleteActions(
     when (action) {
         is KeyAction.SendEvent -> {
             val ev = action.event
-            Log.d(TAG, "sending key event: $ev")
             context.keyboardSettings.textProcessor?.handleKeyEvent(context.ime, ev)
-                ?: context.ime.currentInputConnection.sendKeyEvent(ev)
+                ?: sendDownUpKeyEvent(context.ime.currentInputConnection, ev)
             context.callbacks.other.onKeyEvent(action)
         }
 
@@ -209,7 +208,7 @@ private fun handleEventAndDeleteActions(
         is KeyAction.DeleteKeyAction -> {
             val ev = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL)
             context.keyboardSettings.textProcessor?.handleKeyEvent(context.ime, ev)
-                ?: context.ime.currentInputConnection.sendKeyEvent(ev)
+                ?: sendDownUpKeyEvent(context.ime.currentInputConnection, ev)
             // Update abbreviation buffer
             AbbreviationManager.getInstance(context.ime.applicationContext).onBackspace()
         }
@@ -217,7 +216,7 @@ private fun handleEventAndDeleteActions(
         is KeyAction.DeleteCharacterAfterCursor -> {
             val ev = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_FORWARD_DEL)
             context.keyboardSettings.textProcessor?.handleKeyEvent(context.ime, ev)
-                ?: context.ime.currentInputConnection.sendKeyEvent(ev)
+                ?: sendDownUpKeyEvent(context.ime.currentInputConnection, ev)
         }
 
         else -> {

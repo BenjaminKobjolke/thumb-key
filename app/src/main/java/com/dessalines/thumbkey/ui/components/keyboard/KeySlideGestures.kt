@@ -99,7 +99,9 @@ private fun moveSpacebarCursor(ctx: KeyGestureContext) {
     if (movement >= 2 || movement <= -1) {
         if (selectedLength > 0) {
             state.selection = startSelection(ctx.ime)
-            ctx.ime.currentInputConnection.setSelection(state.selection.start, state.selection.end)
+            if (state.selection.active) {
+                ctx.ime.currentInputConnection.setSelection(state.selection.selectionStart, state.selection.selectionEnd)
+            }
             state.selection = Selection()
             if (movement >= 2) movement += selectedLength
         }
@@ -112,7 +114,7 @@ private fun moveSpacebarCursor(ctx: KeyGestureContext) {
 private fun collapseKeyboardSelection(ctx: KeyGestureContext): Int {
     val selection = ctx.state.selection
     if (selection.active) {
-        val location = if (ctx.state.offsetX < 0) min(selection.start, selection.end) else max(selection.start, selection.end)
+        val location = if (ctx.state.offsetX < 0) selection.selectionStart else selection.selectionEnd
         ctx.state.selection = Selection(location, location, false)
         ctx.ime.currentInputConnection.setSelection(location, location)
         return 0
@@ -165,7 +167,7 @@ internal fun moveSelectionBy(
 ) {
     val selection = ctx.state.selection
     if (cursorMovement < 0) selection.left(abs(cursorMovement)) else selection.right(abs(cursorMovement))
-    ctx.ime.currentInputConnection.setSelection(selection.start, selection.end)
+    ctx.ime.currentInputConnection.setSelection(selection.selectionStart, selection.selectionEnd)
     ctx.state.offsetX = 0f
     ctx.feedback.slide()
 }

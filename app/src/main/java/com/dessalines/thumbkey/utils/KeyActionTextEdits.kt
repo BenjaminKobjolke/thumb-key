@@ -13,7 +13,7 @@ fun deleteViaTextManipulation(ime: IMEService) {
     val inputType = editorInfo?.inputType ?: 0
 
     if (inputType == EditorInfo.TYPE_NULL) {
-        ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL))
+        sendDownUpKeyEvent(ic, KeyEvent.KEYCODE_DEL)
     } else {
         val selectedText = ic.getSelectedText(0)
         if (!selectedText.isNullOrEmpty()) {
