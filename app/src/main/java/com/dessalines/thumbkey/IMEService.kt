@@ -14,13 +14,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.IntRect
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.savedstate.SavedStateRegistry
-import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import com.dessalines.thumbkey.db.DEFAULT_CLIPBOARD_HISTORY_ENABLED
 import com.dessalines.thumbkey.db.DEFAULT_DISABLE_FULLSCREEN_EDITOR
@@ -46,6 +43,8 @@ class IMEService :
     LifecycleOwner,
     ViewModelStoreOwner,
     SavedStateRegistryOwner {
+    private val serviceLifecycle by lazy { ImeServiceLifecycle(this) }
+
     var currentKeyboardDefinition: KeyboardDefinition? = null
 
     // While set, the keys type into this field of the keyboard's own, like sketch mode's
@@ -154,16 +153,11 @@ class IMEService :
     }
 
     // Lifecycle Methods
-    private var lifecycleRegistry: LifecycleRegistry = LifecycleRegistry(this)
-
-    private fun handleLifecycleEvent(event: Lifecycle.Event) = lifecycleRegistry.handleLifecycleEvent(event)
-
-    override val lifecycle = lifecycleRegistry
+    override val lifecycle get() = serviceLifecycle.lifecycle
 
     override fun onCreate() {
         super.onCreate()
-        savedStateRegistryController.performRestore(null)
-        handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
+        serviceLifecycle.onCreate()
         // Initialize clipboard manager
         val app = application as ThumbkeyApplication
         floatingImeWindow.setFloatingMode(
@@ -191,7 +185,7 @@ class IMEService :
         clipboardManager?.stopListening()
         clipboardManager = null
         super.onDestroy()
-        handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
+        serviceLifecycle.onDestroy()
     }
 
     override fun onConfigureWindow(
@@ -274,13 +268,9 @@ class IMEService :
         searchState.target = null
     }
 
-    // ViewModelStore Methods
-    override val viewModelStore = ViewModelStore()
-
-    // SaveStateRegistry Methods
-    private val savedStateRegistryController = SavedStateRegistryController.create(this)
-    override val savedStateRegistry: SavedStateRegistry =
-        savedStateRegistryController.savedStateRegistry
+    // ViewModelStore and SaveStateRegistry Methods
+    override val viewModelStore: ViewModelStore get() = serviceLifecycle.viewModelStore
+    override val savedStateRegistry: SavedStateRegistry get() = serviceLifecycle.savedStateRegistry
 
     fun clipboardUsePrivate(): Boolean {
         val settingsRepo = (application as ThumbkeyApplication).appSettingsRepository
