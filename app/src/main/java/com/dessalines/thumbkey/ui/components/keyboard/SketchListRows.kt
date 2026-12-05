@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -24,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -35,12 +37,17 @@ import com.dessalines.thumbkey.utils.swipeDirectionArrow
 import io.github.toldry.glyphsketch.Charset
 
 /** The list search field and candidate rows shared by the sketch lists. */
+internal data class SearchFieldContent(
+    val text: String,
+    val hint: String,
+)
+
 @Composable
 internal fun SearchField(
-    text: String,
-    hint: String,
+    content: SearchFieldContent,
     modifier: Modifier = Modifier,
     cursor: Boolean = false,
+    selection: TextRange? = null,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -60,7 +67,7 @@ internal fun SearchField(
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(20.dp),
         )
-        SearchFieldText(text, hint, cursor)
+        SearchFieldText(content.text, content.hint, cursor || selection != null)
     }
 }
 
@@ -114,46 +121,50 @@ internal fun CandidateRow(
                 .clickable { onPick(info.text) }
                 .padding(start = 8.dp, end = 10.dp, top = 4.dp, bottom = 4.dp),
     ) {
-        Text(
-            text = row.number.toString(),
-            fontSize = 11.sp,
-            fontFamily = FontFamily.Monospace,
-            color = MaterialTheme.colorScheme.outline,
-            textAlign = TextAlign.End,
-            modifier = Modifier.width(30.dp),
-        )
-        Text(
-            text = info.displayText,
-            fontSize = 28.sp,
-            lineHeight = 30.sp,
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.width(48.dp),
-        )
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = info.name,
-                fontSize = 12.sp,
-                lineHeight = 15.sp,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                text = codePointLabel(row.codePoint),
-                fontSize = 10.5.sp,
-                fontFamily = FontFamily.Monospace,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        row.slot?.let { (key, direction) ->
-            Text(
-                text = stringResource(R.string.sketch_key_position, key + 1, swipeDirectionArrow(direction)),
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
+        CandidateDetails(row, info.displayText, info.name)
     }
     HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
+}
+
+@Composable
+private fun RowScope.CandidateDetails(
+    row: SketchRow,
+    displayText: String,
+    name: String,
+) {
+    Text(
+        text = row.number.toString(),
+        fontSize = 11.sp,
+        fontFamily = FontFamily.Monospace,
+        color = MaterialTheme.colorScheme.outline,
+        textAlign = TextAlign.End,
+        modifier = Modifier.width(30.dp),
+    )
+    Text(
+        text = displayText,
+        fontSize = 28.sp,
+        lineHeight = 30.sp,
+        color = MaterialTheme.colorScheme.onSurface,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.width(48.dp),
+    )
+    Column(modifier = Modifier.weight(1f)) {
+        Text(name, fontSize = 12.sp, lineHeight = 15.sp, color = MaterialTheme.colorScheme.onSurface)
+        Text(
+            codePointLabel(row.codePoint),
+            fontSize = 10.5.sp,
+            fontFamily = FontFamily.Monospace,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    row.slot?.let { (key, direction) ->
+        Text(
+            stringResource(R.string.sketch_key_position, key + 1, swipeDirectionArrow(direction)),
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.primary,
+        )
+    }
 }
 
 private fun codePointLabel(codePoint: Int) = "U+%04X".format(codePoint)

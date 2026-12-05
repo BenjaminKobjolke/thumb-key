@@ -24,6 +24,7 @@ import com.dessalines.thumbkey.utils.getCurrentLayoutGridColumns
 import com.dessalines.thumbkey.utils.getKeyboardMode
 import com.dessalines.thumbkey.utils.isPasswordField
 import com.dessalines.thumbkey.utils.resolveKeyboardDefinition
+import kotlinx.coroutines.launch
 import kotlin.time.TimeMark
 
 fun interface KeyboardPositionChange {
@@ -160,7 +161,7 @@ private fun ClearInactiveSwipeTrail(
     }
 }
 
-private data class KeyboardScreenContentData(
+internal data class KeyboardScreenContentData(
     val ime: IMEService,
     val clipboardRepository: ClipboardRepository,
     val keyboardDefinition: KeyboardDefinition,
@@ -172,14 +173,6 @@ private data class KeyboardScreenContentData(
     val onModeStateChange: ModeStateUpdate,
     val onFloatingMoved: (xFraction: Float, yFraction: Float) -> Unit,
     val onFloatingBounds: (IntRect) -> Unit,
-)
-
-private data class KeyboardScreenModeContentData(
-    val screen: KeyboardScreenContentData,
-    val dictationState: DictationState,
-    val dictationActive: Boolean,
-    val onSwitchLanguage: () -> Unit,
-    val onGoToClipboardSettings: () -> Unit,
 )
 
 @Composable
@@ -232,67 +225,4 @@ private fun KeyboardScreenContent(
             }
         }
     }
-}
-
-@Composable
-private fun KeyboardScreenModeContent(input: KeyboardScreenModeContentData) {
-    val data = input.screen
-    val mode = data.modeState.mode
-
-    when {
-        mode == KeyboardMode.EMOJI && !input.dictationActive -> {
-            EmojiKeyboard(data.ime, data.keyboardDefinition, data.environment, input.onSwitchLanguage)
-        }
-
-        input.dictationActive || mode == KeyboardMode.CLIPBOARD || mode == KeyboardMode.TRANSCRIPTS -> {
-            ClipboardKeyboardForMode(input)
-        }
-
-        mode == KeyboardMode.SKETCH -> {
-            SketchKeyboard(
-                SketchKeyboardData(
-                    ime = data.ime,
-                    state = data.sketch,
-                    rowCount = data.keyboardDefinition.modes.main.arr.size,
-                    modeState = data.modeState,
-                    onModeStateChange = data.onModeStateChange,
-                ),
-                data.environment,
-            )
-        }
-
-        else -> {
-            LetterKeyboard(
-                LetterKeyboardData(
-                    ime = data.ime,
-                    keyboardDefinition = data.keyboardDefinition,
-                    modeState = data.modeState,
-                    sketch = data.sketch,
-                    onModeStateChange = data.onModeStateChange,
-                ),
-                data.environment,
-            )
-        }
-    }
-}
-
-@Composable
-private fun ClipboardKeyboardForMode(input: KeyboardScreenModeContentData) {
-    val data = input.screen
-    ClipboardKeyboard(
-        data =
-            ClipboardScreenData(
-                ime = data.ime,
-                repository = data.clipboardRepository,
-                mode = data.modeState.mode,
-                dictationState = input.dictationState,
-                dictationActive = input.dictationActive,
-                clipboardItems = data.clipboardItems,
-                transcripts = data.transcripts,
-                keyboardRowCount = data.keyboardDefinition.modes.main.arr.size,
-                onReturnToKeyboard = { data.onModeStateChange { it.copy(mode = KeyboardMode.MAIN) } },
-            ),
-        environment = data.environment,
-        onGoToClipboardSettings = input.onGoToClipboardSettings,
-    )
 }

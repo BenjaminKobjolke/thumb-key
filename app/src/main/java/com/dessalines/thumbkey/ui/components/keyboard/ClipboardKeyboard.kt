@@ -127,33 +127,44 @@ private fun ClipboardHistory(
     val environment = options.environment
     val showTranscripts = options.showTranscripts
     ClipboardHistoryScreen(
-        clipboardItems = if (showTranscripts) data.transcripts else data.clipboardItems,
-        title = stringResource(if (showTranscripts) R.string.transcript_history else R.string.clipboard_history),
-        emptyText = stringResource(if (showTranscripts) R.string.transcript_empty else R.string.clipboard_empty),
-        isEnabled = showTranscripts || environment.config.clipboardHistoryEnabled,
-        actions =
-            ClipboardHistoryActions(
-                onItemClick = { item ->
-                    data.ime.currentInputConnection.commitText(item.text, 1)
-                    data.onReturnToKeyboard()
-                },
-                onItemPaste = { item -> data.ime.currentInputConnection.commitText(item.text, 1) },
-                onItemDelete = { item -> options.scope.launch { repository.deleteItem(item) } },
-                onItemTogglePin = { item -> options.scope.launch { repository.togglePin(item) } },
-                onBack = data.onReturnToKeyboard,
-                onClearAll = {
-                    options.scope.launch {
-                        if (showTranscripts) repository.clearUnpinnedTranscripts() else repository.clearUnpinned()
-                    }
-                },
-                onGoToClipboardSettings = options.onGoToClipboardSettings,
-            ),
-        style =
-            ClipboardHistoryStyle(
-                keyHeight = environment.keyHeight,
-                keyPadding = environment.config.keyPadding,
-                cornerRadius = environment.keyRadius,
-                vibrateOnTap = environment.config.vibrateOnTap,
-            ),
+        ClipboardHistoryScreenData(
+            clipboardItems = if (showTranscripts) data.transcripts else data.clipboardItems,
+            title = stringResource(if (showTranscripts) R.string.transcript_history else R.string.clipboard_history),
+            emptyText = stringResource(if (showTranscripts) R.string.transcript_empty else R.string.clipboard_empty),
+            isEnabled = showTranscripts || environment.config.clipboardHistoryEnabled,
+            actions =
+                ClipboardHistoryActions(
+                    onItemClick = { item ->
+                        data.ime.currentInputConnection.commitText(item.text, 1)
+                        if (!showTranscripts) options.scope.launch { repository.updateTimestampToNow(item) }
+                        data.onReturnToKeyboard()
+                    },
+                    onItemPaste = { item ->
+                        data.ime.currentInputConnection.commitText(item.text, 1)
+                        if (!showTranscripts) options.scope.launch { repository.updateTimestampToNow(item) }
+                    },
+                    onItemDelete = { item -> options.scope.launch { repository.deleteItem(item) } },
+                    onItemTogglePin = { item -> options.scope.launch { repository.togglePin(item) } },
+                    onBack = data.onReturnToKeyboard,
+                    onClearAll = {
+                        options.scope.launch {
+                            if (showTranscripts) repository.clearUnpinnedTranscripts() else repository.clearUnpinned()
+                        }
+                    },
+                    onGoToClipboardSettings = options.onGoToClipboardSettings,
+                ),
+            style =
+                ClipboardHistoryStyle(
+                    keyHeight = environment.keyHeight,
+                    keyPadding = environment.config.keyPadding,
+                    cornerRadius = environment.keyRadius,
+                    vibrateOnTap = environment.config.vibrateOnTap,
+                ),
+            search =
+                ClipboardHistorySearch(
+                    query = if (showTranscripts) "" else data.ime.searchState.queryOf(KeyboardSearchTarget.CLIPBOARD),
+                    onSearch = { data.ime.searchState.target = KeyboardSearchTarget.CLIPBOARD },
+                ),
+        ),
     )
 }

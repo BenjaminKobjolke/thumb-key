@@ -114,7 +114,7 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended:1.7.8")
     implementation("androidx.compose.material3:material3-window-size-class")
     implementation("androidx.compose.ui:ui-tooling")
-    implementation("androidx.compose.runtime:runtime-livedata:1.13.0")
+    implementation("androidx.compose.runtime:runtime-livedata:1.13.1")
 
     // Activities
     implementation("androidx.activity:activity-compose:1.13.0")
@@ -163,6 +163,9 @@ dependencies {
     // Arrow-kt for mutating deeply nested data classes
     implementation("io.arrow-kt:arrow-optics:2.3.0.1")
     ksp("io.arrow-kt:arrow-optics-ksp-plugin:2.3.0.1")
+
+    // Emoji names, shortcodes and emoticons for the emoji search
+    implementation("org.kodein.emoji:emoji-kt:2.5.0")
 
     // Handwriting recognition for sketch mode, fully offline
     implementation("io.github.toldry:glyphsketch:0.1.1")

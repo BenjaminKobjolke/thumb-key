@@ -71,6 +71,11 @@ class ClipboardRepository(
     }
 
     @WorkerThread
+    suspend fun updateTimestampToNow(item: ClipboardItem) {
+        clipboardItemDao.update(item.copy(timestamp = System.currentTimeMillis()))
+    }
+
+    @WorkerThread
     suspend fun clearAll() {
         clipboardItemDao.clearAll(SOURCE_CLIPBOARD)
     }

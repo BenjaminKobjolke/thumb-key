@@ -101,8 +101,7 @@ internal fun SketchListScreen(
     Column(modifier = modifier.background(MaterialTheme.colorScheme.surface)) {
         SketchListHeader(list, rows.size, charset, actions.onClose)
         SearchField(
-            text = "",
-            hint = stringResource(R.string.sketch_search_hint),
+            content = SearchFieldContent("", stringResource(R.string.sketch_search_hint)),
             modifier = Modifier.clickable(onClick = actions.onSearch),
         )
         LazyColumn {

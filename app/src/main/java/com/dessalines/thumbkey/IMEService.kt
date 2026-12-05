@@ -2,10 +2,14 @@ package com.dessalines.thumbkey
 
 import android.inputmethodservice.InputMethodService
 import android.inputmethodservice.InputMethodService.Insets
+import android.os.Build
+import android.view.KeyEvent
 import android.view.Window
 import android.view.inputmethod.CursorAnchorInfo
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -15,12 +19,9 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
-import androidx.lifecycle.setViewTreeLifecycleOwner
-import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
-import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.dessalines.thumbkey.db.DEFAULT_CLIPBOARD_HISTORY_ENABLED
 import com.dessalines.thumbkey.db.DEFAULT_DISABLE_FULLSCREEN_EDITOR
 import com.dessalines.thumbkey.db.DEFAULT_POSITION
@@ -28,16 +29,15 @@ import com.dessalines.thumbkey.db.DEFAULT_SHOW_ON_SCREEN_KEYBOARD
 import com.dessalines.thumbkey.db.DEFAULT_SWITCH_IME_MODE
 import com.dessalines.thumbkey.db.DEFAULT_USE_PRIVATE_CLIPBOARD
 import com.dessalines.thumbkey.summera.SummeraDictation
+import com.dessalines.thumbkey.ui.components.keyboard.KeyboardSearchState
 import com.dessalines.thumbkey.ui.components.keyboard.SketchState
 import com.dessalines.thumbkey.utils.AbbreviationManager
 import com.dessalines.thumbkey.utils.EMPTY_SUGGESTION_CONTEXT
 import com.dessalines.thumbkey.utils.ImeSwitchMode
 import com.dessalines.thumbkey.utils.KeyboardDefinition
-import com.dessalines.thumbkey.utils.KeyboardLayout
 import com.dessalines.thumbkey.utils.KeyboardPosition
 import com.dessalines.thumbkey.utils.ThumbKeyClipboardManager
 import com.dessalines.thumbkey.utils.learnTypedWord
-import com.dessalines.thumbkey.utils.resolveKeyboardDefinition
 import com.dessalines.thumbkey.utils.toBool
 import com.dessalines.thumbkey.utils.suggestionContext as extractSuggestionContext
 
@@ -46,31 +46,6 @@ class IMEService :
     LifecycleOwner,
     ViewModelStoreOwner,
     SavedStateRegistryOwner {
-    private fun setupView(): ComposeKeyboardView {
-        val app = application as ThumbkeyApplication
-        val settingsRepo = app.appSettingsRepository
-        val clipboardRepo = app.clipboardRepository
-
-        val appSettings = settingsRepo.appSettings.value
-        val layoutIndex = appSettings?.keyboardLayout
-        if (layoutIndex != null) {
-            currentKeyboardDefinition =
-                resolveKeyboardDefinition(KeyboardLayout.entries[layoutIndex], appSettings.keyModifications)
-        }
-        val view = ComposeKeyboardView(this, settingsRepo, clipboardRepo)
-        window?.window?.decorView?.let { decorView ->
-            decorView.setViewTreeLifecycleOwner(this)
-            decorView.setViewTreeViewModelStoreOwner(this)
-            decorView.setViewTreeSavedStateRegistryOwner(this)
-        }
-        view.let {
-            view.setViewTreeLifecycleOwner(this)
-            view.setViewTreeViewModelStoreOwner(this)
-            view.setViewTreeSavedStateRegistryOwner(this)
-        }
-        return view
-    }
-
     var currentKeyboardDefinition: KeyboardDefinition? = null
 
     // While set, the keys type into this field of the keyboard's own, like sketch mode's
@@ -91,12 +66,53 @@ class IMEService :
     /** The app's text field, even while the keys type into the keyboard's own field. */
     val appInputConnection: InputConnection get() = super.getCurrentInputConnection()
 
+    var backFromSearch: (() -> Unit)? = null
+    private var backLeavesSearch = false
+    private val searchBackCallback by lazy {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) OnBackInvokedCallback { backFromSearch?.invoke() } else null
+    }
+
+    fun setBackLeavesSearch(searchOpen: Boolean) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        val dispatcher = window?.window?.onBackInvokedDispatcher ?: return
+        val callback = searchBackCallback as OnBackInvokedCallback
+        if (searchOpen) {
+            dispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback)
+        } else {
+            dispatcher.unregisterOnBackInvokedCallback(callback)
+        }
+    }
+
+    override fun onKeyDown(
+        keyCode: Int,
+        event: KeyEvent,
+    ): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_BACK && searchState.target != null && backFromSearch != null) {
+            backLeavesSearch = true
+            return true
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
+    override fun onKeyUp(
+        keyCode: Int,
+        event: KeyEvent,
+    ): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_BACK && backLeavesSearch) {
+            backLeavesSearch = false
+            if (!event.isCanceled) backFromSearch?.invoke()
+            return true
+        }
+        return super.onKeyUp(keyCode, event)
+    }
+
     var suggestionContext by mutableStateOf(EMPTY_SUGGESTION_CONTEXT)
         private set
     var acceptBestSuggestion: (() -> Unit)? = null
     private val cursorAnchorTracker = CursorAnchorTracker()
 
     // Sketch mode's drawing, kept while the keyboard is closed and opened again
+    val searchState = KeyboardSearchState()
     val sketchState = SketchState()
     private var clipboardManager: ThumbKeyClipboardManager? = null
     private val floatingImeWindow = FloatingImeWindow(this) { isFullscreenMode }
@@ -119,6 +135,7 @@ class IMEService :
         // A new text field must not count old keystrokes.
         AbbreviationManager.getInstance(this).clearBuffer()
         setInputRedirect(null)
+        searchState.target = null
         suggestionContext = extractSuggestionContext(appInputConnection.getTextBeforeCursor(128, 0)?.toString().orEmpty())
         // A new keyboard opens on the letters: close sketch mode's search and lists, but keep
         // its drawing
@@ -131,7 +148,7 @@ class IMEService :
                     ?.position,
             ),
         )
-        val view = this.setupView()
+        val view = this.setupComposeKeyboardView()
         this.setInputView(view)
         window?.window?.let { floatingImeWindow.applyWindowLayout(it) }
     }
@@ -253,6 +270,8 @@ class IMEService :
         learnTypedWord(this, connection?.getTextBeforeCursor(1000, 0)?.toString().orEmpty())
         AbbreviationManager.getInstance(this).clearBuffer()
         super.onFinishInputView(finishingInput)
+        setInputRedirect(null)
+        searchState.target = null
     }
 
     // ViewModelStore Methods
@@ -283,7 +302,3 @@ class IMEService :
 
     fun clipboardGetLastClip(): String? = clipboardManager?.getLastClip()
 }
-
-// Returns `value` without Kotlin's null check, for a platform value that may be null
-@Suppress("UNCHECKED_CAST")
-private fun <T> unchecked(value: T?): T = value as T

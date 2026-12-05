@@ -13,11 +13,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.emoji2.emojipicker.EmojiPickerView
 import com.dessalines.thumbkey.IMEService
+import com.dessalines.thumbkey.R
 import com.dessalines.thumbkey.keyboards.BACKSPACE_KEY_ITEM
 import com.dessalines.thumbkey.keyboards.EMOJI_BACK_KEY_ITEM
 import com.dessalines.thumbkey.keyboards.NUMERIC_KEY_ITEM
@@ -66,11 +68,30 @@ internal fun EmojiKeyboard(
     ime.currentInputConnection.requestCursorUpdates(0)
 
     KeyboardFrame(KeyboardFrameStyle(environment.config.backdropEnabled, MaterialTheme.colorScheme.background)) {
-        val emojiLayout = keyboardDefinition.modes.emoji
-        if (emojiLayout != null) {
-            CustomEmojiKeyboard(emojiLayout, environment, pickerModifier, onEmojiPicked)
-        } else {
-            StandardEmojiKeyboard(standardEmojiLayout(keyboardDefinition, environment), environment, pickerModifier, onEmojiPicked)
+        Column {
+            SearchEntryField(
+                hint = stringResource(R.string.emoji_search_hint),
+                onClick = { ime.searchState.target = KeyboardSearchTarget.EMOJI },
+                modifier = Modifier.fillMaxWidth().height(SEARCH_ENTRY_FIELD_HEIGHT),
+                text = ime.searchState.queryOf(KeyboardSearchTarget.EMOJI),
+            )
+            val query = ime.searchState.queryOf(KeyboardSearchTarget.EMOJI)
+            if (query.isNotEmpty()) {
+                EmojiSearchResults(
+                    query = query,
+                    height = (environment.keyHeight * 3).dp,
+                    vibrateOnTap = environment.config.vibrateOnTap,
+                    soundOnTap = environment.config.soundOnTap,
+                    onPick = onEmojiPicked,
+                )
+            } else {
+                val emojiLayout = keyboardDefinition.modes.emoji
+                if (emojiLayout != null) {
+                    CustomEmojiKeyboard(emojiLayout, environment, pickerModifier, onEmojiPicked)
+                } else {
+                    StandardEmojiKeyboard(standardEmojiLayout(keyboardDefinition, environment), environment, pickerModifier, onEmojiPicked)
+                }
+            }
         }
     }
 }

@@ -182,7 +182,7 @@
     <string name="clipboard_go_to_settings">Go to clipboard settings</string>
     <string name="clipboard_characters">%1$d characters</string>
     <string name="use_private_clipboard">Use private clipboard</string>
-    <string name="use_private_clipboard_description">Copy into internal clipboard instead of system clipboard"</string>
+    <string name="use_private_clipboard_description">Copy into internal clipboard instead of system clipboard</string>
     <!-- Other -->
     <string name="other">Other</string>
     <string name="show_on_screen_keyboard">Show on-screen keyboard</string>
@@ -259,6 +259,11 @@
     <string name="sketch_search_hint">Search</string>
     <string name="sketch_clear_search">Clear search</string>
     <string name="sketch_no_matches">No candidates match</string>
+    <string name="search_back">Back</string>
+    <string name="emoji_search_hint">Search emoji</string>
+    <string name="emoji_search_no_matches">No emoji match</string>
+    <string name="clipboard_search_hint">Search clipboard</string>
+    <string name="clipboard_search_no_matches">No clips match</string>
     <string name="handwriting_recognition">Handwriting recognition</string>
     <string name="handwriting_recognition_summary">Sketch mode recognizes characters with glyphsketch, on the device.</string>
     <string name="keyboard_opacity">Keyboard opacity: %1$s%%</string>
