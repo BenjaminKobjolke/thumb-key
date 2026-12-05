@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.unit.dp
+import com.dessalines.thumbkey.db.ClipboardItem
 import com.dessalines.thumbkey.summera.DictationState
 import com.dessalines.thumbkey.utils.KeyboardMode
 import kotlinx.coroutines.launch
@@ -104,7 +105,7 @@ private fun KeyboardSearchModeContent(input: KeyboardScreenModeContentData) {
                         state = state,
                         clipboardItems = data.clipboardItems,
                         height = keyboardHeight.dp,
-                        actions = clipboardSearchActions(input, data, state, scope, closeSearch),
+                        actions = clipboardSearchActions(input, state, scope, closeSearch),
                         style =
                             ClipboardHistoryStyle(
                                 keyHeight = data.environment.keyHeight,
@@ -137,27 +138,31 @@ private fun KeyboardSearchModeContent(input: KeyboardScreenModeContentData) {
 
 private fun clipboardSearchActions(
     input: KeyboardScreenModeContentData,
-    data: KeyboardScreenContentData,
     state: KeyboardSearchState,
     scope: kotlinx.coroutines.CoroutineScope,
     closeSearch: () -> Unit,
-) = ClipboardHistoryActions(
-    onItemClick = { item ->
+): ClipboardHistoryActions {
+    val data = input.screen
+
+    fun commitAndUpdateTimestamp(item: ClipboardItem) {
         data.ime.appInputConnection.commitText(item.text, 1)
         scope.launch { data.clipboardRepository.updateTimestampToNow(item) }
-        state.target = null
-        data.onModeStateChange { it.copy(mode = KeyboardMode.MAIN) }
-    },
-    onItemPaste = { item ->
-        data.ime.appInputConnection.commitText(item.text, 1)
-        scope.launch { data.clipboardRepository.updateTimestampToNow(item) }
-    },
-    onItemDelete = { item -> scope.launch { data.clipboardRepository.deleteItem(item) } },
-    onItemTogglePin = { item -> scope.launch { data.clipboardRepository.togglePin(item) } },
-    onBack = closeSearch,
-    onClearAll = {},
-    onGoToClipboardSettings = input.onGoToClipboardSettings,
-)
+    }
+
+    return ClipboardHistoryActions(
+        onItemClick = { item ->
+            commitAndUpdateTimestamp(item)
+            state.target = null
+            data.onModeStateChange { it.copy(mode = KeyboardMode.MAIN) }
+        },
+        onItemPaste = ::commitAndUpdateTimestamp,
+        onItemDelete = { item -> scope.launch { data.clipboardRepository.deleteItem(item) } },
+        onItemTogglePin = { item -> scope.launch { data.clipboardRepository.togglePin(item) } },
+        onBack = closeSearch,
+        onClearAll = {},
+        onGoToClipboardSettings = input.onGoToClipboardSettings,
+    )
+}
 
 @Composable
 private fun ClipboardKeyboardForMode(input: KeyboardScreenModeContentData) {
