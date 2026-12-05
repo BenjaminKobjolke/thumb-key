@@ -16,6 +16,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.SoundEffectOnInteraction
 import androidx.compose.ui.unit.dp
 import com.dessalines.thumbkey.IMEService
 import com.dessalines.thumbkey.ui.theme.colorVariantToColor
@@ -39,49 +40,51 @@ internal fun keyboardKeyId(data: ScreenKeyData): String {
 
 @Composable
 internal fun KeyboardKey(data: ScreenKeyData) {
-    val environment = data.environment
-    val config = environment.config
-    val key = data.key
-    val state = rememberKeyboardKeyState(data)
+    SoundEffectOnInteraction(enabled = false) {
+        val environment = data.environment
+        val config = environment.config
+        val key = data.key
+        val state = rememberKeyboardKeyState(data)
 
-    LaunchedEffect(key1 = state.isPressed) {
-        if (state.isPressed) state.gestureContext.feedback.tap()
-    }
-
-    val backgroundColor =
-        if (!(state.isDragged.value || state.isPressed)) {
-            colorVariantToColor(colorVariant = key.backgroundColor)
-        } else {
-            MaterialTheme.colorScheme.inversePrimary
+        LaunchedEffect(key1 = state.isPressed) {
+            if (state.isPressed) state.gestureContext.feedback.tap()
         }
-    val keySize = (environment.keyHeight + environment.keyWidth) / 2.0
-    val keyModifier =
-        keyboardKeyModifier(
-            state.gestureContext,
-            KeyboardKeyModifierState(
-                state.interactionSource,
-                state.isDragged,
-                backgroundColor,
-                MaterialTheme.colorScheme.outline,
-                state.tapActions,
-            ),
-        )
-    val legendSizes = KeyLegendSizes(keySize.dp, environment.keyBorderWidth.dp, environment.keyRadius.dp)
-    val legendDisplay = KeyLegendDisplay(config.hideLetters, config.hideSymbols, environment.capsLock)
 
-    Box(modifier = keyModifier) {
-        KeyLegends(key, legendSizes, legendDisplay)
-        KeyReleaseAnimation(
-            feedback = state.releasedFeedback.value,
-            isPasswordField = state.isPasswordField,
-            config =
-                KeyReleaseAnimationConfig(
-                    type = config.keyAnimationType,
-                    speed = config.animationSpeed,
-                    helperSpeed = config.animationHelperSpeed,
-                    keySize = keySize,
+        val backgroundColor =
+            if (!(state.isDragged.value || state.isPressed)) {
+                colorVariantToColor(colorVariant = key.backgroundColor)
+            } else {
+                MaterialTheme.colorScheme.inversePrimary
+            }
+        val keySize = (environment.keyHeight + environment.keyWidth) / 2.0
+        val keyModifier =
+            keyboardKeyModifier(
+                state.gestureContext,
+                KeyboardKeyModifierState(
+                    state.interactionSource,
+                    state.isDragged,
+                    backgroundColor,
+                    MaterialTheme.colorScheme.outline,
+                    state.tapActions,
                 ),
-        )
+            )
+        val legendSizes = KeyLegendSizes(keySize.dp, environment.keyBorderWidth.dp, environment.keyRadius.dp)
+        val legendDisplay = KeyLegendDisplay(config.hideLetters, config.hideSymbols, environment.capsLock)
+
+        Box(modifier = keyModifier) {
+            KeyLegends(key, legendSizes, legendDisplay)
+            KeyReleaseAnimation(
+                feedback = state.releasedFeedback.value,
+                isPasswordField = state.isPasswordField,
+                config =
+                    KeyReleaseAnimationConfig(
+                        type = config.keyAnimationType,
+                        speed = config.animationSpeed,
+                        helperSpeed = config.animationHelperSpeed,
+                        keySize = keySize,
+                    ),
+            )
+        }
     }
 }
 
