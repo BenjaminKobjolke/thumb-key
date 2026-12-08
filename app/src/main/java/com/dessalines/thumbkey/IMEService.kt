@@ -2,14 +2,12 @@ package com.dessalines.thumbkey
 
 import android.inputmethodservice.InputMethodService
 import android.inputmethodservice.InputMethodService.Insets
-import android.os.Build
 import android.view.KeyEvent
 import android.view.Window
 import android.view.inputmethod.CursorAnchorInfo
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
-import android.window.OnBackInvokedCallback
-import android.window.OnBackInvokedDispatcher
+import android.view.inputmethod.InputMethod
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -20,7 +18,6 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryOwner
 import com.dessalines.thumbkey.db.DEFAULT_CLIPBOARD_HISTORY_ENABLED
-import com.dessalines.thumbkey.db.DEFAULT_DISABLE_FULLSCREEN_EDITOR
 import com.dessalines.thumbkey.db.DEFAULT_POSITION
 import com.dessalines.thumbkey.db.DEFAULT_SHOW_ON_SCREEN_KEYBOARD
 import com.dessalines.thumbkey.db.DEFAULT_SWITCH_IME_MODE
@@ -44,6 +41,7 @@ class IMEService :
     ViewModelStoreOwner,
     SavedStateRegistryOwner {
     private val serviceLifecycle by lazy { ImeServiceLifecycle(this) }
+    private val searchBackHandler = SearchBackHandler(this)
 
     var currentKeyboardDefinition: KeyboardDefinition? = null
 
@@ -65,45 +63,36 @@ class IMEService :
     /** The app's text field, even while the keys type into the keyboard's own field. */
     val appInputConnection: InputConnection get() = super.getCurrentInputConnection()
 
-    var backFromSearch: (() -> Unit)? = null
-    private var backLeavesSearch = false
-    private val searchBackCallback by lazy {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) OnBackInvokedCallback { backFromSearch?.invoke() } else null
-    }
-
-    fun setBackLeavesSearch(searchOpen: Boolean) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
-        val dispatcher = window?.window?.onBackInvokedDispatcher ?: return
-        val callback = searchBackCallback as OnBackInvokedCallback
-        if (searchOpen) {
-            dispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback)
-        } else {
-            dispatcher.unregisterOnBackInvokedCallback(callback)
+    var backFromSearch: (() -> Unit)?
+        get() = searchBackHandler.backFromSearch
+        set(value) {
+            searchBackHandler.backFromSearch = value
         }
-    }
+
+    fun setBackLeavesSearch(searchOpen: Boolean) = searchBackHandler.setBackLeavesSearch(searchOpen)
 
     override fun onKeyDown(
         keyCode: Int,
         event: KeyEvent,
-    ): Boolean {
-        if (keyCode == KeyEvent.KEYCODE_BACK && searchState.target != null && backFromSearch != null) {
-            backLeavesSearch = true
-            return true
-        }
-        return super.onKeyDown(keyCode, event)
-    }
+    ): Boolean =
+        searchBackHandler.onKeyDown(keyCode)
+            ?: super.onKeyDown(
+                keyCode,
+                event,
+            )
 
     override fun onKeyUp(
         keyCode: Int,
         event: KeyEvent,
-    ): Boolean {
-        if (keyCode == KeyEvent.KEYCODE_BACK && backLeavesSearch) {
-            backLeavesSearch = false
-            if (!event.isCanceled) backFromSearch?.invoke()
-            return true
-        }
-        return super.onKeyUp(keyCode, event)
-    }
+    ): Boolean =
+        searchBackHandler.onKeyUp(
+            keyCode,
+            event,
+        )
+            ?: super.onKeyUp(
+                keyCode,
+                event,
+            )
 
     var suggestionContext by mutableStateOf(EMPTY_SUGGESTION_CONTEXT)
         private set
@@ -115,6 +104,7 @@ class IMEService :
     val sketchState = SketchState()
     private var clipboardManager: ThumbKeyClipboardManager? = null
     private val floatingImeWindow = FloatingImeWindow(this) { isFullscreenMode }
+    private val watchTextEditor = WatchTextEditor(this)
 
     private fun isFloatingPosition(position: Int?): Boolean = (position ?: DEFAULT_POSITION) == KeyboardPosition.Floating.ordinal
 
@@ -197,7 +187,8 @@ class IMEService :
         floatingImeWindow.applyWindowLayout(win, isFullscreen, isCandidatesOnly)
     }
 
-    override fun onEvaluateFullscreenMode(): Boolean = floatingImeWindow.shouldEvaluateFullscreenMode(super.onEvaluateFullscreenMode())
+    override fun onEvaluateFullscreenMode(): Boolean =
+        floatingImeWindow.shouldEvaluateFullscreenMode(watchTextEditor.evaluateFullscreenMode(super.onEvaluateFullscreenMode()))
 
     override fun onComputeInsets(outInsets: Insets) {
         super.onComputeInsets(outInsets)
@@ -229,18 +220,41 @@ class IMEService :
             showOnScreenKeyboard
     }
 
-    // Disable the fullscreen text editor if set by the user
+    // The framework only opens a fullscreen keyboard when the user asks for it. On a watch every
+    // request to open counts as the user's, which also lifts the rule against opening by itself
+    // while a hardware keyboard is connected. Phones keep both rules. Since API 36 every request
+    // already counts as the user's and SHOW_EXPLICIT is deprecated since API 37, but older versions
+    // check it.
+    @Suppress("DEPRECATION")
+    override fun onShowInputRequested(
+        flags: Int,
+        configChange: Boolean,
+    ): Boolean = super.onShowInputRequested(if (watchTextEditor.isWatch) flags or InputMethod.SHOW_EXPLICIT else flags, configChange)
+
+    override fun onStartInputView(
+        editorInfo: EditorInfo?,
+        restarting: Boolean,
+    ) {
+        super.onStartInputView(editorInfo, restarting)
+        // The framework only checks for fullscreen mode when the keyboard opens, not when it moves
+        // to another text field
+        if (watchTextEditor.isWatch) updateFullscreenMode()
+    }
+
     override fun onUpdateExtractingVisibility(ei: EditorInfo) {
-        val settingsRepo = (application as ThumbkeyApplication).appSettingsRepository
-        val settings = settingsRepo.appSettings.getValue()
-        if ((settings?.disableFullscreenEditor ?: DEFAULT_DISABLE_FULLSCREEN_EDITOR).toBool()) {
-            ei.imeOptions =
-                ei.imeOptions or EditorInfo.IME_FLAG_NO_EXTRACT_UI or EditorInfo.IME_FLAG_NO_FULLSCREEN
-        }
+        if (watchTextEditor.updateExtractingVisibility(ei)) return
         super.onUpdateExtractingVisibility(ei)
     }
 
     fun didCursorMove(): Boolean = cursorAnchorTracker.cursorMoved
+
+    // Leave out the action button next to the typed text on a round screen, where it takes width
+    // the text needs, unless the keyboard's return key can't do the same. Android still shows it
+    // when the app gives the action its own label.
+    override fun onUpdateExtractingViews(ei: EditorInfo) {
+        watchTextEditor.updateExtractingViews(ei, resources.configuration.isScreenRound)
+        super.onUpdateExtractingViews(ei)
+    }
 
     fun ignoreNextCursorMove() {
         // This gets reset on the next call to `onUpdateCursorAnchorInfo`

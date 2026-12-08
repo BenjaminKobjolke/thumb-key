@@ -9,6 +9,7 @@ import com.charleskorn.kaml.Yaml
 import com.dessalines.thumbkey.textprocessors.ComposeComboProcessor
 import com.dessalines.thumbkey.utils.KeyAction.CommitText
 import com.dessalines.thumbkey.utils.KeyAction.Noop
+import com.dessalines.thumbkey.utils.KeyAction.NormalizeLastKey
 import com.dessalines.thumbkey.utils.KeyAction.StartComposeCombo
 import com.dessalines.thumbkey.utils.KeyDisplay.TextDisplay
 import kotlinx.serialization.builtins.MapSerializer
@@ -215,7 +216,8 @@ fun modifyKeyC(
 
     return (keyC ?: KeyC(action = Noop)).copy {
         keyCSerializable.text?.let {
-            KeyC.action.set(CommitText(it))
+            val normalize = keyCSerializable.keyAction == KeyActionSerializable.NormalizeLastKey
+            KeyC.action.set(if (normalize) KeyAction.NormalizeLastKey(it) else CommitText(it))
             KeyC.display.set(TextDisplay(it))
             KeyC.capsModeDisplay.set(null)
         }
@@ -265,7 +267,11 @@ fun modifyLongPress(
     }
 
     keyCSerializable.text?.let {
-        return CommitText(it)
+        return if (keyCSerializable.keyAction == KeyActionSerializable.NormalizeLastKey) {
+            NormalizeLastKey(it)
+        } else {
+            CommitText(it)
+        }
     }
 
     keyActionKeyC?.let {

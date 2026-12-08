@@ -92,10 +92,12 @@ class CommonKeyCFromKeyActionTest {
                 KeyActionSerializable.Noop to NOOP_KEYC,
             )
 
-        assertEquals(KeyActionSerializable.entries.toSet(), expectedKeys.keys)
+        val actionsWithCommonKeys = KeyActionSerializable.entries.filter { it.commonKeyC != null }.toSet()
+        assertEquals(actionsWithCommonKeys, expectedKeys.keys)
         expectedKeys.forEach { (action, expectedKey) ->
             assertSame("$action", expectedKey, getCommonKeyCFromKeyAction(action))
         }
+        assertNull(getCommonKeyCFromKeyAction(KeyActionSerializable.NormalizeLastKey))
     }
 
     @Test

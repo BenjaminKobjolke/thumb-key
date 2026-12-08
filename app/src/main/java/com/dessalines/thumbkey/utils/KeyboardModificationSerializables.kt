@@ -232,7 +232,7 @@ data class KeyCSerializable(
 
 @Keep
 enum class KeyActionSerializable(
-    val commonKeyC: KeyC,
+    val commonKeyC: KeyC?,
 ) {
     ToggleNumericMode(TOGGLE_NUMERIC_MODE_TRUE_KEYC),
     ToggleABCMode(TOGGLE_NUMERIC_MODE_FALSE_KEYC),
@@ -275,4 +275,5 @@ enum class KeyActionSerializable(
     StartComposeCombo(COMPOSE_COMBO_KEYC),
     AcceptBestSuggestion(ACCEPT_BEST_SUGGESTION_KEYC),
     Noop(NOOP_KEYC),
+    NormalizeLastKey(null),
 }
