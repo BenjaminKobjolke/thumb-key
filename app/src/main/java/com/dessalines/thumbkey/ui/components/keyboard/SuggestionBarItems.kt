@@ -115,8 +115,7 @@ internal fun SuggestionBarEditField(
         modifier = Modifier.fillMaxWidth().height(height),
     ) {
         SearchField(
-            content = SearchFieldContent(text, stringResource(R.string.word_suggestion_edit_hint)),
-            cursor = true,
+            content = SearchFieldContent(text, stringResource(R.string.word_suggestion_edit_hint), cursor = true),
             modifier = Modifier.weight(1f),
         )
         IconButton(onClick = onSave) {

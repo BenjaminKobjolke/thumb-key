@@ -88,8 +88,7 @@ fun SketchSearch(
                 )
             }
             SearchField(
-                content = SearchFieldContent(state.query, stringResource(R.string.sketch_search_hint)),
-                cursor = true,
+                content = SearchFieldContent(state.query, stringResource(R.string.sketch_search_hint), cursor = true),
                 modifier = Modifier.weight(1f),
             )
             if (state.query.isNotEmpty()) {

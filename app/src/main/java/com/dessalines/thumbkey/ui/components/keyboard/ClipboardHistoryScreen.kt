@@ -118,9 +118,12 @@ private fun ClipboardHistoryEmpty(emptyText: String) {
 @Composable
 private fun ClipboardHistoryResults(data: ClipboardHistoryBodyData) {
     SearchEntryField(
-        hint = stringResource(R.string.clipboard_search_hint),
+        content =
+            SearchFieldContent(
+                text = data.search.query,
+                hint = stringResource(R.string.clipboard_search_hint),
+            ),
         onClick = data.search.onSearch,
-        text = data.search.query,
     )
     val shownItems = remember(data.clipboardItems, data.search.query) { searchClipboardItems(data.clipboardItems, data.search.query) }
     if (shownItems.isEmpty()) NoMatches(stringResource(R.string.clipboard_search_no_matches))

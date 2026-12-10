@@ -125,8 +125,7 @@ internal fun SearchBar(
             )
         }
         SearchField(
-            content = SearchFieldContent(query, hint),
-            selection = field.selection,
+            content = SearchFieldContent(query, hint, cursor = field.selection != null),
             modifier = Modifier.weight(1f),
         )
         if (query.isNotEmpty()) {
@@ -165,16 +164,15 @@ internal fun NoMatches(text: String) {
  */
 @Composable
 fun SearchEntryField(
-    hint: String,
+    content: SearchFieldContent,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    text: String = "",
 ) {
     SearchField(
-        content = SearchFieldContent(text, hint),
+        content = content,
         modifier = modifier.clickable(onClick = onClick),
     )
 }
 
-/** About how tall a [SearchEntryField] is, to leave room for it. */
-val SEARCH_ENTRY_FIELD_HEIGHT = 52.dp
+/** About how tall the emoji picker's compact [SearchEntryField] is, to leave room for it. */
+val SEARCH_ENTRY_FIELD_HEIGHT = 36.dp

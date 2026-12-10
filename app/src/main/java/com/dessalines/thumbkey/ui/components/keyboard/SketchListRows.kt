@@ -25,7 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -37,17 +36,17 @@ import com.dessalines.thumbkey.utils.swipeDirectionArrow
 import io.github.toldry.glyphsketch.Charset
 
 /** The list search field and candidate rows shared by the sketch lists. */
-internal data class SearchFieldContent(
+data class SearchFieldContent(
     val text: String,
     val hint: String,
+    val cursor: Boolean = false,
+    val compact: Boolean = false,
 )
 
 @Composable
 internal fun SearchField(
     content: SearchFieldContent,
     modifier: Modifier = Modifier,
-    cursor: Boolean = false,
-    selection: TextRange? = null,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -55,10 +54,11 @@ internal fun SearchField(
         modifier =
             modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 6.dp)
+                .padding(horizontal = 8.dp, vertical = if (content.compact) 4.dp else 6.dp)
                 .clip(RoundedCornerShape(20.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                .heightIn(min = 40.dp)
+                .background(
+                    if (content.compact) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surfaceContainerHighest,
+                ).heightIn(min = if (content.compact) 28.dp else 40.dp)
                 .padding(horizontal = 12.dp),
     ) {
         Icon(
@@ -67,7 +67,7 @@ internal fun SearchField(
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(20.dp),
         )
-        SearchFieldText(content.text, content.hint, cursor || selection != null)
+        SearchFieldText(content.text, content.hint, content.cursor)
     }
 }
 

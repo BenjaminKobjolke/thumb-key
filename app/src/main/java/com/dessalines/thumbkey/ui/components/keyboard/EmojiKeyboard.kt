@@ -70,10 +70,14 @@ internal fun EmojiKeyboard(
     KeyboardFrame(KeyboardFrameStyle(environment.config.backdropEnabled, MaterialTheme.colorScheme.background)) {
         Column {
             SearchEntryField(
-                hint = stringResource(R.string.emoji_search_hint),
+                content =
+                    SearchFieldContent(
+                        text = ime.searchState.queryOf(KeyboardSearchTarget.EMOJI),
+                        hint = stringResource(R.string.emoji_search_hint),
+                        compact = true,
+                    ),
                 onClick = { ime.searchState.target = KeyboardSearchTarget.EMOJI },
                 modifier = Modifier.fillMaxWidth().height(SEARCH_ENTRY_FIELD_HEIGHT),
-                text = ime.searchState.queryOf(KeyboardSearchTarget.EMOJI),
             )
             val query = ime.searchState.queryOf(KeyboardSearchTarget.EMOJI)
             if (query.isNotEmpty()) {
