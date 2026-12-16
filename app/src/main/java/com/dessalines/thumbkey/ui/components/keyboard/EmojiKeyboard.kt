@@ -65,7 +65,7 @@ internal fun EmojiKeyboard(
             onSwitchLanguage = onSwitchLanguage,
         )
     val onEmojiPicked = { emoji: String -> handleEmojiPicked(emoji, pickContext) }
-    ime.currentInputConnection.requestCursorUpdates(0)
+    requestKeyboardCursorUpdates(ime.currentInputConnection, 0)
 
     KeyboardFrame(KeyboardFrameStyle(environment.config.backdropEnabled, MaterialTheme.colorScheme.background)) {
         Column {

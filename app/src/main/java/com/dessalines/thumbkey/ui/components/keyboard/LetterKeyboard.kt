@@ -1,6 +1,7 @@
 package com.dessalines.thumbkey.ui.components.keyboard
 
 import android.util.Log
+import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputConnection.CURSOR_UPDATE_MONITOR
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -122,7 +123,8 @@ private fun missingModeKeyboard(
 }
 
 private fun requestLetterCursorUpdates(ime: IMEService) {
-    if (ime.currentInputConnection.requestCursorUpdates(CURSOR_UPDATE_MONITOR)) {
+    val inputConnection: InputConnection? = ime.currentInputConnection
+    if (requestKeyboardCursorUpdates(inputConnection, CURSOR_UPDATE_MONITOR)) {
         Log.d(TAG, "request for cursor updates succeeded, cursor updates will be provided")
     } else {
         Log.d(TAG, "request for cursor updates failed, cursor updates will not be provided")
