@@ -117,8 +117,8 @@ dependencies {
     implementation("androidx.compose.runtime:runtime-livedata:1.13.1")
 
     // Activities
-    implementation("androidx.activity:activity-compose:1.13.0")
-    implementation("androidx.activity:activity-ktx:1.13.0")
+    implementation("androidx.activity:activity-compose:1.13.1")
+    implementation("androidx.activity:activity-ktx:1.13.1")
 
     // Browser
     implementation("androidx.browser:browser:1.9.0")
