@@ -66,8 +66,8 @@ interface WordUsageDao {
         now: Long,
     )
 
-    @Transaction
     // Ignored words are skipped by the unique word_key index and INSERT OR IGNORE.
+    @Transaction
     suspend fun recordUse(
         word: String,
         key: String,
